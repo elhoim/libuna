@@ -4338,6 +4338,223 @@ on_error:
 	return( 0 );
 }
 
+/* Tests the libuna_base64_triplet functions with invalid data and variants
+ * Returns 1 if successful or 0 if not
+ */
+int una_test_base64_triplet_invalid_data(
+     void )
+{
+	uint8_t invalid_third[ 6 ]     = { 'A', 0, 'A', 0, 'A', 1 };
+	uint8_t invalid_fourth[ 8 ]    = { 'A', 0, 'A', 0, 'A', 0, 'A', 1 };
+	uint8_t base64_stream[ 4 ]     = { 'A', 'A', 'A', 'A' };
+
+	libcerror_error_t *error       = NULL;
+	size_t base64_stream_index     = 0;
+	uint32_t base64_triplet        = 0;
+	uint8_t padding_size           = 0;
+	int result                     = 0;
+
+	/* A code unit that is not a byte value
+	 */
+	result = libuna_base64_triplet_copy_from_base64_stream(
+	          &base64_triplet,
+	          invalid_third,
+	          6,
+	          &base64_stream_index,
+	          &padding_size,
+	          LIBUNA_BASE64_VARIANT_ALPHABET_NORMAL | LIBUNA_BASE64_VARIANT_PADDING_INVALID | LIBUNA_BASE64_VARIANT_ENCODING_UTF16_LITTLE_ENDIAN,
+	          &error );
+
+	UNA_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	UNA_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	base64_stream_index = 0;
+
+	result = libuna_base64_triplet_copy_from_base64_stream(
+	          &base64_triplet,
+	          invalid_fourth,
+	          8,
+	          &base64_stream_index,
+	          &padding_size,
+	          LIBUNA_BASE64_VARIANT_ALPHABET_NORMAL | LIBUNA_BASE64_VARIANT_PADDING_INVALID | LIBUNA_BASE64_VARIANT_ENCODING_UTF16_LITTLE_ENDIAN,
+	          &error );
+
+	UNA_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	UNA_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	base64_stream_index = 0;
+
+	result = libuna_base64_triplet_copy_from_base64_stream(
+	          &base64_triplet,
+	          base64_stream,
+	          4,
+	          &base64_stream_index,
+	          &padding_size,
+	          LIBUNA_BASE64_VARIANT_ALPHABET_NORMAL | LIBUNA_BASE64_VARIANT_PADDING_REQUIRED | 0xf0000000UL,
+	          &error );
+
+	UNA_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	UNA_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	base64_stream_index = 0;
+
+	result = libuna_base64_triplet_copy_from_base64_stream(
+	          &base64_triplet,
+	          base64_stream,
+	          4,
+	          &base64_stream_index,
+	          &padding_size,
+	          0x000f0000UL | LIBUNA_BASE64_VARIANT_PADDING_REQUIRED,
+	          &error );
+
+	UNA_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	UNA_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	base64_stream_index = 0;
+
+	result = libuna_base64_triplet_copy_to_base64_stream(
+	          0,
+	          base64_stream,
+	          4,
+	          &base64_stream_index,
+	          0,
+	          LIBUNA_BASE64_VARIANT_ALPHABET_NORMAL | LIBUNA_BASE64_VARIANT_PADDING_REQUIRED | 0xf0000000UL,
+	          &error );
+
+	UNA_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	UNA_TEST_ASSERT_EQUAL_SIZE(
+	 "base64_stream_index",
+	 base64_stream_index,
+	 (size_t) 0 );
+
+	UNA_TEST_ASSERT_EQUAL_INT(
+	 "base64_stream[ 0 ]",
+	 (int) base64_stream[ 0 ],
+	 (int) 'A' );
+
+	UNA_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	return( 1 );
+
+on_error:
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
+	}
+	return( 0 );
+}
+
+/* Tests the libuna_base64_stream functions with invalid data and variants
+ * Returns 1 if successful or 0 if not
+ */
+int una_test_base64_stream_invalid_data(
+     void )
+{
+	uint8_t too_much_padding[ 8 ] = { 'A', 'A', 'A', 'A', 'A', '=', '=', '=' };
+	uint8_t byte_stream[ 4 ]      = { 0 };
+	uint8_t base64_stream[ 16 ];
+
+	libcerror_error_t *error      = NULL;
+	size_t byte_stream_size       = 0;
+	int result                    = 0;
+
+	result = libuna_base64_stream_size_to_byte_stream(
+	          too_much_padding,
+	          8,
+	          &byte_stream_size,
+	          LIBUNA_BASE64_VARIANT_ALPHABET_NORMAL | LIBUNA_BASE64_VARIANT_PADDING_REQUIRED,
+	          0,
+	          &error );
+
+	UNA_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	UNA_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libuna_base64_stream_copy_from_byte_stream(
+	          base64_stream,
+	          16,
+	          byte_stream,
+	          3,
+	          0x000f0000UL | LIBUNA_BASE64_VARIANT_PADDING_REQUIRED,
+	          &error );
+
+	UNA_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	UNA_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	return( 1 );
+
+on_error:
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
+	}
+	return( 0 );
+}
+
 /* The main program
  */
 #if defined( HAVE_WIDE_SYSTEM_CHARACTER )
@@ -4400,6 +4617,14 @@ int main(
 	UNA_TEST_RUN(
 	 "libuna_base64_stream_variants",
 	 una_test_base64_stream_variants );
+
+	UNA_TEST_RUN(
+	 "libuna_base64_triplet_invalid_data",
+	 una_test_base64_triplet_invalid_data );
+
+	UNA_TEST_RUN(
+	 "libuna_base64_stream_invalid_data",
+	 una_test_base64_stream_invalid_data );
 
 	return( EXIT_SUCCESS );
 

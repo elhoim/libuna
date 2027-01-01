@@ -85,6 +85,33 @@ uint32_t una_test_utf16_string_utf32_string[ 16 ] = {
 uint8_t una_test_utf16_string_utf8_string[ 17 ] = {
 	'T', 'h', 'i', 's', ' ', 'i', 's', ' ', 0xc3, 0xa1, ' ', 't', 'e', 's', 't', '.', 0 };
 
+/* The ASCII, UTF-7 and UTF-8 encodings of "AB"
+ */
+uint8_t una_test_utf16_string_unterminated_byte_stream[ 2 ] = {
+	'A', 'B' };
+
+uint8_t una_test_utf16_string_unterminated_utf16_stream[ 4 ] = {
+	'A', 0, 'B', 0 };
+
+uint32_t una_test_utf16_string_unterminated_utf32[ 2 ] = {
+	'A', 'B' };
+
+uint8_t una_test_utf16_string_unterminated_utf32_stream[ 8 ] = {
+	'A', 0, 0, 0, 'B', 0, 0, 0 };
+
+/* An unpaired high surrogate followed by "A" and the end-of-string character
+ */
+uint8_t una_test_utf16_string_unpaired_surrogate_utf16_stream[ 6 ] = {
+	0x00, 0xd8, 'A', 0, 0, 0 };
+
+uint16_t una_test_utf16_string_reference[ 3 ] = {
+	'A', 'B', 0 };
+
+/* A low surrogate U+DC00 without a high surrogate
+ */
+uint8_t una_test_utf16_string_low_surrogate_utf7_stream[ 5 ] = {
+	'+', '3', 'A', 'A', '-' };
+
 /* Tests the libuna_utf16_string_size_from_byte_stream function
  * Returns 1 if successful or 0 if not
  */
@@ -595,6 +622,43 @@ int una_test_utf16_string_with_index_copy_from_byte_stream(
 	libcerror_error_free(
 	 &error );
 
+	/* Test string without end-of-string character that does not fit its terminator
+	 */
+	utf16_string_index = 0;
+
+	utf16_string[ 2 ] = 0x55;
+
+	result = libuna_utf16_string_with_index_copy_from_byte_stream(
+	          utf16_string,
+	          2,
+	          &utf16_string_index,
+	          una_test_utf16_string_unterminated_byte_stream,
+	          2,
+	          LIBUNA_CODEPAGE_ASCII,
+	          &error );
+
+	UNA_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	UNA_TEST_ASSERT_EQUAL_SIZE(
+	 "utf16_string_index",
+	 utf16_string_index,
+	 (size_t) 2 );
+
+	UNA_TEST_ASSERT_EQUAL_INT(
+	 "utf16_string[ 2 ]",
+	 (int) utf16_string[ 2 ],
+	 0x55 );
+
+	UNA_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
 	return( 1 );
 
 on_error:
@@ -814,6 +878,26 @@ int una_test_utf16_string_compare_with_byte_stream(
 	libcerror_error_free(
 	 &error );
 
+	result = libuna_utf16_string_compare_with_byte_stream(
+	          una_test_utf16_string_reference,
+	          3,
+	          una_test_utf16_string_unterminated_byte_stream,
+	          0,
+	          LIBUNA_CODEPAGE_ASCII,
+	          &error );
+
+	UNA_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	UNA_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
 	return( 1 );
 
 on_error:
@@ -939,6 +1023,26 @@ int una_test_utf16_string_size_from_utf7_stream(
 	          una_test_utf16_string_utf7_stream,
 	          20,
 	          NULL,
+	          &error );
+
+	UNA_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	UNA_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	/* Test unpaired low surrogate
+	 */
+	result = libuna_utf16_string_size_from_utf7_stream(
+	          una_test_utf16_string_low_surrogate_utf7_stream,
+	          5,
+	          &utf16_string_size,
 	          &error );
 
 	UNA_TEST_ASSERT_EQUAL_INT(
@@ -1278,6 +1382,64 @@ int una_test_utf16_string_with_index_copy_from_utf7_stream(
 	libcerror_error_free(
 	 &error );
 
+	/* Test string without end-of-string character that does not fit its terminator
+	 */
+	utf16_string_index = 0;
+
+	utf16_string[ 2 ] = 0x55;
+
+	result = libuna_utf16_string_with_index_copy_from_utf7_stream(
+	          utf16_string,
+	          2,
+	          &utf16_string_index,
+	          una_test_utf16_string_unterminated_byte_stream,
+	          2,
+	          &error );
+
+	UNA_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	UNA_TEST_ASSERT_EQUAL_SIZE(
+	 "utf16_string_index",
+	 utf16_string_index,
+	 (size_t) 2 );
+
+	UNA_TEST_ASSERT_EQUAL_INT(
+	 "utf16_string[ 2 ]",
+	 (int) utf16_string[ 2 ],
+	 0x55 );
+
+	UNA_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	utf16_string_index = 0;
+
+	result = libuna_utf16_string_with_index_copy_from_utf7_stream(
+	          utf16_string,
+	          32,
+	          &utf16_string_index,
+	          una_test_utf16_string_unterminated_byte_stream,
+	          0,
+	          &error );
+
+	UNA_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	UNA_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
 	return( 1 );
 
 on_error:
@@ -1454,6 +1616,25 @@ int una_test_utf16_string_compare_with_utf7_stream(
 	          16,
 	          una_test_utf16_string_utf7_stream,
 	          (size_t) SSIZE_MAX + 1,
+	          &error );
+
+	UNA_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	UNA_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libuna_utf16_string_compare_with_utf7_stream(
+	          una_test_utf16_string_reference,
+	          3,
+	          una_test_utf16_string_unterminated_byte_stream,
+	          0,
 	          &error );
 
 	UNA_TEST_ASSERT_EQUAL_INT(
@@ -1932,6 +2113,42 @@ int una_test_utf16_string_with_index_copy_from_utf8(
 	libcerror_error_free(
 	 &error );
 
+	/* Test string without end-of-string character that does not fit its terminator
+	 */
+	utf16_string_index = 0;
+
+	utf16_string[ 2 ] = 0x55;
+
+	result = libuna_utf16_string_with_index_copy_from_utf8(
+	          utf16_string,
+	          2,
+	          &utf16_string_index,
+	          una_test_utf16_string_unterminated_byte_stream,
+	          2,
+	          &error );
+
+	UNA_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	UNA_TEST_ASSERT_EQUAL_SIZE(
+	 "utf16_string_index",
+	 utf16_string_index,
+	 (size_t) 2 );
+
+	UNA_TEST_ASSERT_EQUAL_INT(
+	 "utf16_string[ 2 ]",
+	 (int) utf16_string[ 2 ],
+	 0x55 );
+
+	UNA_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
 	return( 1 );
 
 on_error:
@@ -2396,6 +2613,42 @@ int una_test_utf16_string_with_index_copy_from_utf8_stream(
 	libcerror_error_free(
 	 &error );
 
+	/* Test string without end-of-string character that does not fit its terminator
+	 */
+	utf16_string_index = 0;
+
+	utf16_string[ 2 ] = 0x55;
+
+	result = libuna_utf16_string_with_index_copy_from_utf8_stream(
+	          utf16_string,
+	          2,
+	          &utf16_string_index,
+	          una_test_utf16_string_unterminated_byte_stream,
+	          2,
+	          &error );
+
+	UNA_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	UNA_TEST_ASSERT_EQUAL_SIZE(
+	 "utf16_string_index",
+	 utf16_string_index,
+	 (size_t) 2 );
+
+	UNA_TEST_ASSERT_EQUAL_INT(
+	 "utf16_string[ 2 ]",
+	 (int) utf16_string[ 2 ],
+	 0x55 );
+
+	UNA_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
 	return( 1 );
 
 on_error:
@@ -2587,6 +2840,25 @@ int una_test_utf16_string_compare_with_utf8_stream(
 	 &error );
 
 
+	result = libuna_utf16_string_compare_with_utf8_stream(
+	          una_test_utf16_string_reference,
+	          3,
+	          una_test_utf16_string_unterminated_byte_stream,
+	          0,
+	          &error );
+
+	UNA_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	UNA_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
 	return( 1 );
 
 on_error:
@@ -2750,6 +3022,50 @@ int una_test_utf16_string_size_from_utf16_stream(
 
 	libcerror_error_free(
 	 &error );
+
+	/* Test stream size that is not a multiple of the code unit size
+	 */
+	result = libuna_utf16_string_size_from_utf16_stream(
+	          una_test_utf16_string_unterminated_utf16_stream,
+	          3,
+	          LIBUNA_ENDIAN_LITTLE,
+	          &utf16_string_size,
+	          &error );
+
+	UNA_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	UNA_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	/* Test unpaired surrogate when allowed
+	 */
+	result = libuna_utf16_string_size_from_utf16_stream(
+	          una_test_utf16_string_unpaired_surrogate_utf16_stream,
+	          6,
+	          LIBUNA_ENDIAN_LITTLE | LIBUNA_UTF16_STREAM_ALLOW_UNPAIRED_SURROGATE,
+	          &utf16_string_size,
+	          &error );
+
+	UNA_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	UNA_TEST_ASSERT_EQUAL_SIZE(
+	 "utf16_string_size",
+	 utf16_string_size,
+	 (size_t) 3 );
+
+	UNA_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
 
 	return( 1 );
 
@@ -3108,6 +3424,85 @@ int una_test_utf16_string_with_index_copy_from_utf16_stream(
 	libcerror_error_free(
 	 &error );
 
+	/* Test string without end-of-string character that does not fit its terminator
+	 */
+	utf16_string_index = 0;
+
+	utf16_string[ 2 ] = 0x55;
+
+	result = libuna_utf16_string_with_index_copy_from_utf16_stream(
+	          utf16_string,
+	          2,
+	          &utf16_string_index,
+	          una_test_utf16_string_unterminated_utf16_stream,
+	          4,
+	          LIBUNA_ENDIAN_LITTLE,
+	          &error );
+
+	UNA_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	UNA_TEST_ASSERT_EQUAL_SIZE(
+	 "utf16_string_index",
+	 utf16_string_index,
+	 (size_t) 2 );
+
+	UNA_TEST_ASSERT_EQUAL_INT(
+	 "utf16_string[ 2 ]",
+	 (int) utf16_string[ 2 ],
+	 0x55 );
+
+	UNA_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	/* Test unpaired surrogate when allowed
+	 */
+	utf16_string_index = 0;
+
+	result = libuna_utf16_string_with_index_copy_from_utf16_stream(
+	          utf16_string,
+	          32,
+	          &utf16_string_index,
+	          una_test_utf16_string_unpaired_surrogate_utf16_stream,
+	          6,
+	          LIBUNA_ENDIAN_LITTLE | LIBUNA_UTF16_STREAM_ALLOW_UNPAIRED_SURROGATE,
+	          &error );
+
+	UNA_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	UNA_TEST_ASSERT_EQUAL_SIZE(
+	 "utf16_string_index",
+	 utf16_string_index,
+	 (size_t) 3 );
+
+	UNA_TEST_ASSERT_EQUAL_INT(
+	 "utf16_string[ 0 ]",
+	 (int) utf16_string[ 0 ],
+	 0xd800 );
+
+	UNA_TEST_ASSERT_EQUAL_INT(
+	 "utf16_string[ 1 ]",
+	 (int) utf16_string[ 1 ],
+	 (int) 'A' );
+
+	UNA_TEST_ASSERT_EQUAL_INT(
+	 "utf16_string[ 2 ]",
+	 (int) utf16_string[ 2 ],
+	 0 );
+
+	UNA_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
 	return( 1 );
 
 on_error:
@@ -3313,6 +3708,46 @@ int una_test_utf16_string_compare_with_utf16_stream(
 	          una_test_utf16_string_utf16_stream,
 	          32,
 	          -1,
+	          &error );
+
+	UNA_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	UNA_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libuna_utf16_string_compare_with_utf16_stream(
+	          una_test_utf16_string_reference,
+	          1,
+	          una_test_utf16_string_unterminated_utf16_stream,
+	          0,
+	          LIBUNA_ENDIAN_LITTLE,
+	          &error );
+
+	UNA_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	UNA_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libuna_utf16_string_compare_with_utf16_stream(
+	          una_test_utf16_string_reference,
+	          1,
+	          una_test_utf16_string_unterminated_utf16_stream,
+	          3,
+	          LIBUNA_ENDIAN_LITTLE,
 	          &error );
 
 	UNA_TEST_ASSERT_EQUAL_INT(
@@ -3791,6 +4226,42 @@ int una_test_utf16_string_with_index_copy_from_utf32(
 	libcerror_error_free(
 	 &error );
 
+	/* Test string without end-of-string character that does not fit its terminator
+	 */
+	utf16_string_index = 0;
+
+	utf16_string[ 2 ] = 0x55;
+
+	result = libuna_utf16_string_with_index_copy_from_utf32(
+	          utf16_string,
+	          2,
+	          &utf16_string_index,
+	          una_test_utf16_string_unterminated_utf32,
+	          2,
+	          &error );
+
+	UNA_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	UNA_TEST_ASSERT_EQUAL_SIZE(
+	 "utf16_string_index",
+	 utf16_string_index,
+	 (size_t) 2 );
+
+	UNA_TEST_ASSERT_EQUAL_INT(
+	 "utf16_string[ 2 ]",
+	 (int) utf16_string[ 2 ],
+	 0x55 );
+
+	UNA_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
 	return( 1 );
 
 on_error:
@@ -3981,6 +4452,25 @@ int una_test_utf16_string_compare_with_utf32(
 	libcerror_error_free(
 	 &error );
 
+	result = libuna_utf16_string_compare_with_utf32(
+	          una_test_utf16_string_reference,
+	          3,
+	          una_test_utf16_string_unterminated_utf32,
+	          0,
+	          &error );
+
+	UNA_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	UNA_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
 	return( 1 );
 
 on_error:
@@ -4131,6 +4621,27 @@ int una_test_utf16_string_size_from_utf32_stream(
 	          64,
 	          LIBUNA_ENDIAN_LITTLE,
 	          NULL,
+	          &error );
+
+	UNA_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	UNA_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	/* Test stream size that is not a multiple of the code unit size
+	 */
+	result = libuna_utf16_string_size_from_utf32_stream(
+	          una_test_utf16_string_unterminated_utf32_stream,
+	          5,
+	          LIBUNA_ENDIAN_LITTLE,
+	          &utf16_string_size,
 	          &error );
 
 	UNA_TEST_ASSERT_EQUAL_INT(
@@ -4502,6 +5013,43 @@ int una_test_utf16_string_with_index_copy_from_utf32_stream(
 	libcerror_error_free(
 	 &error );
 
+	/* Test string without end-of-string character that does not fit its terminator
+	 */
+	utf16_string_index = 0;
+
+	utf16_string[ 2 ] = 0x55;
+
+	result = libuna_utf16_string_with_index_copy_from_utf32_stream(
+	          utf16_string,
+	          2,
+	          &utf16_string_index,
+	          una_test_utf16_string_unterminated_utf32_stream,
+	          8,
+	          LIBUNA_ENDIAN_LITTLE,
+	          &error );
+
+	UNA_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	UNA_TEST_ASSERT_EQUAL_SIZE(
+	 "utf16_string_index",
+	 utf16_string_index,
+	 (size_t) 2 );
+
+	UNA_TEST_ASSERT_EQUAL_INT(
+	 "utf16_string[ 2 ]",
+	 (int) utf16_string[ 2 ],
+	 0x55 );
+
+	UNA_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
 	return( 1 );
 
 on_error:
@@ -4707,6 +5255,46 @@ int una_test_utf16_string_compare_with_utf32_stream(
 	          una_test_utf16_string_utf32_stream,
 	          64,
 	          -1,
+	          &error );
+
+	UNA_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	UNA_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libuna_utf16_string_compare_with_utf32_stream(
+	          una_test_utf16_string_reference,
+	          1,
+	          una_test_utf16_string_unterminated_utf32_stream,
+	          0,
+	          LIBUNA_ENDIAN_LITTLE,
+	          &error );
+
+	UNA_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	UNA_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libuna_utf16_string_compare_with_utf32_stream(
+	          una_test_utf16_string_reference,
+	          1,
+	          una_test_utf16_string_unterminated_utf32_stream,
+	          5,
+	          LIBUNA_ENDIAN_LITTLE,
 	          &error );
 
 	UNA_TEST_ASSERT_EQUAL_INT(

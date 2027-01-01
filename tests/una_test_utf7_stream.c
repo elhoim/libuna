@@ -903,6 +903,86 @@ on_error:
 	return( 0 );
 }
 
+/* Tests the libuna_utf7_stream_copy_from_utf32 function with a stream that is too small
+ * Returns 1 if successful or 0 if not
+ */
+int una_test_utf7_stream_copy_from_utf32_too_small(
+     void )
+{
+	libuna_utf32_character_t utf32_strings[ 3 ][ 4 ] = {
+		{ 0x10000, 0, 0, 0 },
+		{ 0xe9, 0x10000, 0, 0 },
+		{ 0xe9, 0xe9, 0x10000, 0 } };
+	size_t utf32_string_sizes[ 3 ]                   = { 2, 3, 4 };
+	size_t expected_utf7_stream_sizes[ 3 ]           = { 9, 11, 14 };
+	uint8_t utf7_stream[ 32 ];
+
+	libuna_error_t *error                            = NULL;
+	size_t utf7_stream_size                          = 0;
+	int result                                       = 0;
+	int test_number                                  = 0;
+
+	for( test_number = 0;
+	     test_number < 3;
+	     test_number++ )
+	{
+		for( utf7_stream_size = 0;
+		     utf7_stream_size < expected_utf7_stream_sizes[ test_number ];
+		     utf7_stream_size++ )
+		{
+			utf7_stream[ utf7_stream_size ] = 0x55;
+
+			result = libuna_utf7_stream_copy_from_utf32(
+			          utf7_stream,
+			          utf7_stream_size,
+			          utf32_strings[ test_number ],
+			          utf32_string_sizes[ test_number ],
+			          &error );
+
+			UNA_TEST_ASSERT_EQUAL_INT(
+			 "result",
+			 result,
+			 -1 );
+
+			UNA_TEST_ASSERT_IS_NOT_NULL(
+			 "error",
+			 error );
+
+			libcerror_error_free(
+			 &error );
+
+			UNA_TEST_ASSERT_EQUAL_UINT8(
+			 "utf7_stream[ utf7_stream_size ]",
+			 utf7_stream[ utf7_stream_size ],
+			 0x55 );
+		}
+		result = libuna_utf7_stream_copy_from_utf32(
+		          utf7_stream,
+		          expected_utf7_stream_sizes[ test_number ],
+		          utf32_strings[ test_number ],
+		          utf32_string_sizes[ test_number ],
+		          &error );
+
+		UNA_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 1 );
+
+		UNA_TEST_ASSERT_IS_NULL(
+		 "error",
+		 error );
+	}
+	return( 1 );
+
+on_error:
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
+	}
+	return( 0 );
+}
+
 /* The main program
  */
 #if defined( HAVE_WIDE_SYSTEM_CHARACTER )
@@ -941,6 +1021,10 @@ int main(
 	UNA_TEST_RUN(
 	 "libuna_utf7_stream_copy_from_utf32",
 	 una_test_utf7_stream_copy_from_utf32 );
+
+	UNA_TEST_RUN(
+	 "libuna_utf7_stream_copy_from_utf32_too_small",
+	 una_test_utf7_stream_copy_from_utf32_too_small );
 
 	return( EXIT_SUCCESS );
 
