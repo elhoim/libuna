@@ -2866,6 +2866,164 @@ on_error:
 	return( 0 );
 }
 
+/* Tests the libuna_base16_stream functions with invalid data
+ * Returns 1 if successful or 0 if not
+ */
+int una_test_base16_stream_invalid_data(
+     void )
+{
+	uint8_t base16_streams[ 9 ][ 12 ] = {
+		/* A code unit that is not a byte value
+		 */
+		{ 0x00, 0x01, '1', 0 },
+		{ '4', 0, 0x00, 0x01 },
+		{ '4', 0, '1', 0, 0x00, 0x01 },
+		{ '4', 0, '1', 0, '\n', 0, 0x00, 0x01, '4', 0, '1', 0 },
+		/* A character that does not match the case of the variant
+		 */
+		{ 'A', '1' },
+		{ '1', 'A' },
+		{ 'a', '1' },
+		{ '1', 'a' },
+		/* A character that is not in the base16 alphabet
+		 */
+		{ '4', 'G' } };
+	size_t base16_stream_sizes[ 9 ]   = {
+		4, 4, 6, 12, 2, 2, 2, 2, 2 };
+	uint32_t base16_variants[ 9 ]     = {
+		LIBUNA_BASE16_VARIANT_ENCODING_UTF16_LITTLE_ENDIAN | LIBUNA_BASE16_VARIANT_CASE_MIXED,
+		LIBUNA_BASE16_VARIANT_ENCODING_UTF16_LITTLE_ENDIAN | LIBUNA_BASE16_VARIANT_CASE_MIXED,
+		LIBUNA_BASE16_VARIANT_ENCODING_UTF16_LITTLE_ENDIAN | LIBUNA_BASE16_VARIANT_CASE_MIXED,
+		LIBUNA_BASE16_VARIANT_ENCODING_UTF16_LITTLE_ENDIAN | LIBUNA_BASE16_VARIANT_CASE_MIXED,
+		LIBUNA_BASE16_VARIANT_CASE_LOWER,
+		LIBUNA_BASE16_VARIANT_CASE_LOWER,
+		LIBUNA_BASE16_VARIANT_CASE_UPPER,
+		LIBUNA_BASE16_VARIANT_CASE_UPPER,
+		LIBUNA_BASE16_VARIANT_CASE_MIXED };
+	uint8_t byte_stream[ 64 ];
+	uint8_t long_line[ 66 ];
+
+	libcerror_error_t *error          = NULL;
+	size_t byte_stream_size           = 0;
+	int result                        = 0;
+	int test_number                   = 0;
+
+	for( test_number = 0;
+	     test_number < 9;
+	     test_number++ )
+	{
+		result = libuna_base16_stream_size_to_byte_stream(
+		          base16_streams[ test_number ],
+		          base16_stream_sizes[ test_number ],
+		          &byte_stream_size,
+		          base16_variants[ test_number ],
+		          0,
+		          &error );
+
+		UNA_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 -1 );
+
+		UNA_TEST_ASSERT_EQUAL_SIZE(
+		 "byte_stream_size",
+		 byte_stream_size,
+		 (size_t) 0 );
+
+		UNA_TEST_ASSERT_IS_NOT_NULL(
+		 "error",
+		 error );
+
+		libcerror_error_free(
+		 &error );
+
+		result = libuna_base16_stream_copy_to_byte_stream(
+		          base16_streams[ test_number ],
+		          base16_stream_sizes[ test_number ],
+		          byte_stream,
+		          64,
+		          base16_variants[ test_number ],
+		          0,
+		          &error );
+
+		UNA_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 -1 );
+
+		UNA_TEST_ASSERT_IS_NOT_NULL(
+		 "error",
+		 error );
+
+		libcerror_error_free(
+		 &error );
+	}
+	/* A last line without end-of-line that exceeds the character limit
+	 */
+	if( memory_set(
+	     long_line,
+	     '4',
+	     66 ) == NULL )
+	{
+		goto on_error;
+	}
+	result = libuna_base16_stream_size_to_byte_stream(
+	          long_line,
+	          66,
+	          &byte_stream_size,
+	          LIBUNA_BASE16_VARIANT_CASE_MIXED | LIBUNA_BASE16_VARIANT_CHARACTER_LIMIT_64,
+	          0,
+	          &error );
+
+	UNA_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	UNA_TEST_ASSERT_EQUAL_SIZE(
+	 "byte_stream_size",
+	 byte_stream_size,
+	 (size_t) 0 );
+
+	UNA_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libuna_base16_stream_copy_to_byte_stream(
+	          long_line,
+	          66,
+	          byte_stream,
+	          64,
+	          LIBUNA_BASE16_VARIANT_CASE_MIXED | LIBUNA_BASE16_VARIANT_CHARACTER_LIMIT_64,
+	          0,
+	          &error );
+
+	UNA_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	UNA_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	return( 1 );
+
+on_error:
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
+	}
+	return( 0 );
+}
+
 /* The main program
  */
 #if defined( HAVE_WIDE_SYSTEM_CHARACTER )
@@ -2912,6 +3070,10 @@ int main(
 	UNA_TEST_RUN(
 	 "libuna_base16_stream_variants",
 	 una_test_base16_stream_variants );
+
+	UNA_TEST_RUN(
+	 "libuna_base16_stream_invalid_data",
+	 una_test_base16_stream_invalid_data );
 
 	return( EXIT_SUCCESS );
 

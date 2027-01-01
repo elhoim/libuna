@@ -4818,6 +4818,266 @@ on_error:
 	return( 0 );
 }
 
+/* Tests the libuna_base32_quintuplet_copy_from_base32_stream function with invalid data
+ * Returns 1 if successful or 0 if not
+ */
+int una_test_base32_quintuplet_copy_from_base32_stream_invalid_data(
+     void )
+{
+	uint8_t base32_stream[ 16 ];
+	uint8_t non_padding_streams[ 2 ][ 9 ] = {
+		"AA==A===",
+		"AAAAA==A" };
+	uint8_t padding_streams[ 3 ][ 9 ]     = {
+		"AAAA=",
+		"AAAAA==",
+		"AAAAAAA=" };
+	size_t padding_stream_sizes[ 3 ]      = {
+		5, 7, 8 };
+
+	libcerror_error_t *error              = NULL;
+	size_t base32_stream_index            = 0;
+	uint64_t base32_quintuplet            = 0;
+	uint8_t padding_size                  = 0;
+	int character_index                   = 0;
+	int result                            = 0;
+	int test_number                       = 0;
+
+	/* The 2nd up to the 8th character is a code unit that is not a byte value
+	 */
+	for( character_index = 1;
+	     character_index < 8;
+	     character_index++ )
+	{
+		for( test_number = 0;
+		     test_number < 8;
+		     test_number++ )
+		{
+			base32_stream[ test_number * 2 ]         = (uint8_t) 'A';
+			base32_stream[ ( test_number * 2 ) + 1 ] = 0;
+		}
+		base32_stream[ ( character_index * 2 ) + 1 ] = 1;
+
+		base32_stream_index = 0;
+
+		result = libuna_base32_quintuplet_copy_from_base32_stream(
+		          &base32_quintuplet,
+		          base32_stream,
+		          16,
+		          &base32_stream_index,
+		          &padding_size,
+		          LIBUNA_BASE32_VARIANT_ALPHABET_NORMAL | LIBUNA_BASE32_VARIANT_PADDING_REQUIRED | LIBUNA_BASE32_VARIANT_ENCODING_UTF16_LITTLE_ENDIAN,
+		          &error );
+
+		UNA_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 -1 );
+
+		UNA_TEST_ASSERT_IS_NOT_NULL(
+		 "error",
+		 error );
+
+		libcerror_error_free(
+		 &error );
+	}
+	/* A last character that is padding in a variant without padding
+	 */
+	for( test_number = 0;
+	     test_number < 3;
+	     test_number++ )
+	{
+		base32_stream_index = 0;
+
+		result = libuna_base32_quintuplet_copy_from_base32_stream(
+		          &base32_quintuplet,
+		          padding_streams[ test_number ],
+		          padding_stream_sizes[ test_number ],
+		          &base32_stream_index,
+		          &padding_size,
+		          LIBUNA_BASE32_VARIANT_ALPHABET_NORMAL | LIBUNA_BASE32_VARIANT_PADDING_NONE,
+		          &error );
+
+		UNA_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 -1 );
+
+		UNA_TEST_ASSERT_IS_NOT_NULL(
+		 "error",
+		 error );
+
+		libcerror_error_free(
+		 &error );
+	}
+	/* A character after padding
+	 */
+	for( test_number = 0;
+	     test_number < 2;
+	     test_number++ )
+	{
+		base32_stream_index = 0;
+
+		result = libuna_base32_quintuplet_copy_from_base32_stream(
+		          &base32_quintuplet,
+		          non_padding_streams[ test_number ],
+		          8,
+		          &base32_stream_index,
+		          &padding_size,
+		          LIBUNA_BASE32_VARIANT_ALPHABET_NORMAL | LIBUNA_BASE32_VARIANT_PADDING_REQUIRED,
+		          &error );
+
+		UNA_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 -1 );
+
+		UNA_TEST_ASSERT_IS_NOT_NULL(
+		 "error",
+		 error );
+
+		libcerror_error_free(
+		 &error );
+	}
+	return( 1 );
+
+on_error:
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
+	}
+	return( 0 );
+}
+
+/* Tests the libuna_base32_stream functions with invalid data and variants
+ * Returns 1 if successful or 0 if not
+ */
+int una_test_base32_stream_invalid_data(
+     void )
+{
+	uint8_t too_much_padding[ 10 ]    = { 'A', 'A', '=', '=', '=', '=', '=', '=', '=', '=' };
+	uint8_t invalid_hex[ 8 ]          = { 'A', 'A', 'W', 'A', 'A', 'A', 'A', 'A' };
+	uint8_t data_after_padding[ 16 ]  = { 'A', 'A', '=', '=', '=', '=', '=', '=', 'A', 'A', 'A', 'A', 'A', 'A', 'A', 'A' };
+	uint8_t byte_stream[ 16 ]         = { 0 };
+	uint8_t base32_stream[ 16 ];
+
+	libcerror_error_t *error          = NULL;
+	size_t byte_stream_size           = 0;
+	int result                        = 0;
+
+	result = libuna_base32_stream_size_to_byte_stream(
+	          too_much_padding,
+	          10,
+	          &byte_stream_size,
+	          LIBUNA_BASE32_VARIANT_ALPHABET_NORMAL | LIBUNA_BASE32_VARIANT_PADDING_REQUIRED,
+	          0,
+	          &error );
+
+	UNA_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	UNA_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libuna_base32_stream_size_to_byte_stream(
+	          invalid_hex,
+	          8,
+	          &byte_stream_size,
+	          LIBUNA_BASE32_VARIANT_ALPHABET_HEX | LIBUNA_BASE32_VARIANT_PADDING_REQUIRED,
+	          0,
+	          &error );
+
+	UNA_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	UNA_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libuna_base32_stream_copy_to_byte_stream(
+	          data_after_padding,
+	          16,
+	          byte_stream,
+	          16,
+	          LIBUNA_BASE32_VARIANT_ALPHABET_NORMAL | LIBUNA_BASE32_VARIANT_PADDING_REQUIRED,
+	          0,
+	          &error );
+
+	UNA_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	UNA_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libuna_base32_stream_copy_from_byte_stream(
+	          base32_stream,
+	          16,
+	          byte_stream,
+	          5,
+	          0x000f0000UL | LIBUNA_BASE32_VARIANT_PADDING_REQUIRED,
+	          &error );
+
+	UNA_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	UNA_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libuna_base32_stream_copy_from_byte_stream(
+	          base32_stream,
+	          16,
+	          byte_stream,
+	          5,
+	          LIBUNA_BASE32_VARIANT_ALPHABET_NORMAL | LIBUNA_BASE32_VARIANT_PADDING_REQUIRED | 0xf0000000UL,
+	          &error );
+
+	UNA_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	UNA_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	return( 1 );
+
+on_error:
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
+	}
+	return( 0 );
+}
+
 /* The main program
  */
 #if defined( HAVE_WIDE_SYSTEM_CHARACTER )
@@ -4880,6 +5140,14 @@ int main(
 	UNA_TEST_RUN(
 	 "libuna_base32_stream_variants",
 	 una_test_base32_stream_variants );
+
+	UNA_TEST_RUN(
+	 "libuna_base32_quintuplet_copy_from_base32_stream_invalid_data",
+	 una_test_base32_quintuplet_copy_from_base32_stream_invalid_data );
+
+	UNA_TEST_RUN(
+	 "libuna_base32_stream_invalid_data",
+	 una_test_base32_stream_invalid_data );
 
 	return( EXIT_SUCCESS );
 
