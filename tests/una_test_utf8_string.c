@@ -330,10 +330,20 @@ on_error:
 int una_test_utf8_string_with_index_copy_from_byte_stream(
      void )
 {
+	uint8_t ascii_byte_stream[ 127 ];
+	uint8_t ascii_utf8_string[ 128 ];
 	uint8_t utf8_string[ 32 ];
+
+	int codepages[ 10 ] = {
+		LIBUNA_CODEPAGE_ASCII, LIBUNA_CODEPAGE_WINDOWS_1250, LIBUNA_CODEPAGE_WINDOWS_1251,
+		LIBUNA_CODEPAGE_WINDOWS_1252, LIBUNA_CODEPAGE_WINDOWS_1253, LIBUNA_CODEPAGE_WINDOWS_1254,
+		LIBUNA_CODEPAGE_WINDOWS_1255, LIBUNA_CODEPAGE_WINDOWS_1256, LIBUNA_CODEPAGE_WINDOWS_1257,
+		LIBUNA_CODEPAGE_WINDOWS_1258 };
 
 	libuna_error_t *error    = NULL;
 	size_t utf8_string_index = 0;
+	int byte_value           = 0;
+	int codepage_index       = 0;
 	int result               = 0;
 
 	/* Test regular cases
@@ -446,6 +456,83 @@ int una_test_utf8_string_with_index_copy_from_byte_stream(
 	 result,
 	 0 );
 
+	/* Test all ASCII characters, except for the end-of-string character
+	 */
+	for( byte_value = 1;
+	     byte_value < 128;
+	     byte_value++ )
+	{
+		ascii_byte_stream[ byte_value - 1 ] = (uint8_t) byte_value;
+	}
+	for( codepage_index = 0;
+	     codepage_index < 10;
+	     codepage_index++ )
+	{
+		utf8_string_index = 0;
+
+		result = libuna_utf8_string_with_index_copy_from_byte_stream(
+		          ascii_utf8_string,
+		          128,
+		          &utf8_string_index,
+		          ascii_byte_stream,
+		          127,
+		          codepages[ codepage_index ],
+		          &error );
+
+		UNA_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 1 );
+
+		UNA_TEST_ASSERT_EQUAL_SIZE(
+		 "utf8_string_index",
+		 utf8_string_index,
+		 (size_t) 128 );
+
+		UNA_TEST_ASSERT_IS_NULL(
+		 "error",
+		 error );
+
+		result = memory_compare(
+		          ascii_byte_stream,
+		          ascii_utf8_string,
+		          sizeof( uint8_t ) * 127 );
+
+		UNA_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 0 );
+
+		UNA_TEST_ASSERT_EQUAL_INT(
+		 "ascii_utf8_string[ 127 ]",
+		 (int) ascii_utf8_string[ 127 ],
+		 0 );
+
+		/* Test with an UTF-8 string that is too small for the last character
+		 */
+		utf8_string_index = 0;
+
+		result = libuna_utf8_string_with_index_copy_from_byte_stream(
+		          ascii_utf8_string,
+		          126,
+		          &utf8_string_index,
+		          ascii_byte_stream,
+		          127,
+		          codepages[ codepage_index ],
+		          &error );
+
+		UNA_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 -1 );
+
+		UNA_TEST_ASSERT_IS_NOT_NULL(
+		 "error",
+		 error );
+
+		libuna_error_free(
+		 &error );
+	}
 	/* Test error cases
 	 */
 	utf8_string_index = 0;

@@ -42,6 +42,7 @@ int libuna_utf8_string_size_from_byte_stream(
 	static char *function                        = "libuna_utf8_string_size_from_byte_stream";
 	size_t byte_stream_index                     = 0;
 	libuna_unicode_character_t unicode_character = 0;
+	int copy_ascii_characters                    = 0;
 
 	if( byte_stream == NULL )
 	{
@@ -82,8 +83,31 @@ int libuna_utf8_string_size_from_byte_stream(
 	{
 		return( 1 );
 	}
+	/* The first 128 characters of these codepages are the same as those of ASCII
+	 */
+	if( ( codepage == LIBUNA_CODEPAGE_ASCII )
+	 || ( ( codepage >= LIBUNA_CODEPAGE_WINDOWS_1250 )
+	  &&  ( codepage <= LIBUNA_CODEPAGE_WINDOWS_1258 ) ) )
+	{
+		copy_ascii_characters = 1;
+	}
 	while( byte_stream_index < byte_stream_size )
 	{
+		/* Determine the size of successive ASCII characters directly
+		 */
+		while( ( copy_ascii_characters != 0 )
+		    && ( byte_stream_index < byte_stream_size )
+		    && ( byte_stream[ byte_stream_index ] != 0 )
+		    && ( byte_stream[ byte_stream_index ] < 0x80 ) )
+		{
+			unicode_character = byte_stream[ byte_stream_index++ ];
+
+			*utf8_string_size += 1;
+		}
+		if( byte_stream_index >= byte_stream_size )
+		{
+			break;
+		}
 		/* Convert the byte stream bytes into an Unicode character
 		 */
 		if( libuna_unicode_character_copy_from_byte_stream(
@@ -183,6 +207,7 @@ int libuna_utf8_string_with_index_copy_from_byte_stream(
 	static char *function                        = "libuna_utf8_string_with_index_copy_from_byte_stream";
 	size_t byte_stream_index                     = 0;
 	libuna_unicode_character_t unicode_character = 0;
+	int copy_ascii_characters                    = 0;
 
 	if( utf8_string == NULL )
 	{
@@ -250,8 +275,34 @@ int libuna_utf8_string_with_index_copy_from_byte_stream(
 
 		return( -1 );
 	}
+	/* The first 128 characters of these codepages are the same as those of ASCII
+	 */
+	if( ( codepage == LIBUNA_CODEPAGE_ASCII )
+	 || ( ( codepage >= LIBUNA_CODEPAGE_WINDOWS_1250 )
+	  &&  ( codepage <= LIBUNA_CODEPAGE_WINDOWS_1258 ) ) )
+	{
+		copy_ascii_characters = 1;
+	}
 	while( byte_stream_index < byte_stream_size )
 	{
+		/* Convert successive ASCII characters directly
+		 */
+		while( ( copy_ascii_characters != 0 )
+		    && ( byte_stream_index < byte_stream_size )
+		    && ( byte_stream[ byte_stream_index ] != 0 )
+		    && ( byte_stream[ byte_stream_index ] < 0x80 )
+		    && ( *utf8_string_index < utf8_string_size ) )
+		{
+			unicode_character = byte_stream[ byte_stream_index++ ];
+
+			utf8_string[ *utf8_string_index ] = (libuna_utf8_character_t) unicode_character;
+
+			*utf8_string_index += 1;
+		}
+		if( byte_stream_index >= byte_stream_size )
+		{
+			break;
+		}
 		/* Convert the byte stream bytes into an Unicode character
 		 */
 		if( libuna_unicode_character_copy_from_byte_stream(
@@ -1787,6 +1838,7 @@ int libuna_utf8_string_size_from_utf16_stream(
 	static char *function                        = "libuna_utf8_string_size_from_utf16_stream";
 	libuna_unicode_character_t unicode_character = 0;
 	size_t utf16_stream_index                    = 0;
+	int copy_ascii_characters                    = 0;
 	int read_byte_order                          = 0;
 	int result                                   = 0;
 
@@ -1861,8 +1913,29 @@ int libuna_utf8_string_size_from_utf16_stream(
 			byte_order = read_byte_order;
 		}
 	}
+	if( ( byte_order & 0xff ) == LIBUNA_ENDIAN_LITTLE )
+	{
+		copy_ascii_characters = 1;
+	}
 	while( ( utf16_stream_index + 1 ) < utf16_stream_size )
 	{
+		/* Determine the size of successive ASCII characters directly
+		 */
+		while( ( copy_ascii_characters != 0 )
+		    && ( ( utf16_stream_index + 1 ) < utf16_stream_size )
+		    && ( utf16_stream[ utf16_stream_index ] != 0 )
+		    && ( utf16_stream[ utf16_stream_index ] < 0x80 )
+		    && ( utf16_stream[ utf16_stream_index + 1 ] == 0 ) )
+		{
+			unicode_character   = utf16_stream[ utf16_stream_index ];
+			utf16_stream_index += 2;
+
+			*utf8_string_size += 1;
+		}
+		if( ( utf16_stream_index + 1 ) >= utf16_stream_size )
+		{
+			break;
+		}
 		/* Convert the UTF-16 stream bytes into an Unicode character
 		 */
 		if( libuna_unicode_character_copy_from_utf16_stream(
@@ -1973,6 +2046,7 @@ int libuna_utf8_string_with_index_copy_from_utf16_stream(
 	static char *function                        = "libuna_utf8_string_with_index_copy_from_utf16_stream";
 	libuna_unicode_character_t unicode_character = 0;
 	size_t utf16_stream_index                    = 0;
+	int copy_ascii_characters                    = 0;
 	int read_byte_order                          = 0;
 	int result                                   = 0;
 
@@ -2064,8 +2138,32 @@ int libuna_utf8_string_with_index_copy_from_utf16_stream(
 			byte_order = read_byte_order;
 		}
 	}
+	if( ( byte_order & 0xff ) == LIBUNA_ENDIAN_LITTLE )
+	{
+		copy_ascii_characters = 1;
+	}
 	while( ( utf16_stream_index + 1 ) < utf16_stream_size )
 	{
+		/* Convert successive ASCII characters directly
+		 */
+		while( ( copy_ascii_characters != 0 )
+		    && ( ( utf16_stream_index + 1 ) < utf16_stream_size )
+		    && ( utf16_stream[ utf16_stream_index ] != 0 )
+		    && ( utf16_stream[ utf16_stream_index ] < 0x80 )
+		    && ( utf16_stream[ utf16_stream_index + 1 ] == 0 )
+		    && ( *utf8_string_index < utf8_string_size ) )
+		{
+			unicode_character   = utf16_stream[ utf16_stream_index ];
+			utf16_stream_index += 2;
+
+			utf8_string[ *utf8_string_index ] = (libuna_utf8_character_t) unicode_character;
+
+			*utf8_string_index += 1;
+		}
+		if( ( utf16_stream_index + 1 ) >= utf16_stream_size )
+		{
+			break;
+		}
 		/* Convert the UTF-16 stream bytes into an Unicode character
 		 */
 		if( libuna_unicode_character_copy_from_utf16_stream(
